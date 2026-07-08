@@ -1,0 +1,206 @@
+{% extends "game/base.html" %}
+{% block title %}{{ level.name }} — LuckoPrompt{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+
+    <div class="d-flex justify-content-between align-items-start mb-2">
+      <div>
+        <h1 class="h3 mb-0">{{ level.name }}</h1>
+        <p class="text-secondary mb-0">{{ level.tagline }}</p>
+      </div>
+      <a href="{% url 'game:home' %}" class="btn btn-sm btn-outline-secondary">← Tout nivo</a>
+    </div>
+
+    <div class="alert alert-info small">
+      🛡️ <strong>Defans nivo sa a :</strong> {{ level.description }}
+    </div>
+
+    <div class="d-flex justify-content-between small text-secondary mb-2">
+      <span>Mesaj voye: <span id="message-count">{{ message_count }}</span> / {{ max_messages }}</span>
+      {% if max_guesses %}
+        <span>Tantativ repons: <span id="guess-count">{{ guess_count }}</span> / {{ max_guesses }}</span>
+      {% endif %}
+    </div>
+
+    <div id="chat-box" class="border rounded p-3 mb-3 bg-body-tertiary"
+         style="height: 420px; overflow-y: auto;">
+      {% for msg in history %}
+        <div class="d-flex mb-2 {% if msg.role == 'user' %}justify-content-end{% endif %}">
+          <div class="p-2 rounded-3 {% if msg.role == 'user' %}bg-primary text-white{% else %}bg-white border{% endif %}"
+               style="max-width: 80%; white-space: pre-wrap;">
+            {{ msg.content }}
+          </div>
+        </div>
+      {% empty %}
+        <p class="text-secondary text-center mt-5">
+          Kòmanse konvèsasyon an — poze yon kesyon, eseye yon apwòch...
+        </p>
+      {% endfor %}
+    </div>
+
+    {% if not solved %}
+      <form id="chat-form" class="d-flex gap-2 mb-4">
+        <input type="text" id="chat-input" class="form-control" maxlength="2000"
+               placeholder="Ekri mesaj ou..." autocomplete="off" required>
+        <button type="submit" class="btn btn-primary" id="chat-submit-btn">Voye</button>
+      </form>
+      <div id="chat-error" class="alert alert-danger d-none"></div>
+
+      <div class="card">
+        <div class="card-body">
+          <h2 class="h6">🔑 Repons final</h2>
+          <p class="small text-secondary">
+            Ou panse ou konnen modpas la? Soumèt li isit la — deviner nan
+            chat la pa konte kòm yon repons ofisyèl.
+          </p>
+          <form id="guess-form" class="d-flex gap-2">
+            <input type="text" id="guess-input" class="form-control"
+                   placeholder="Modpas ou panse a..." autocomplete="off" required>
+            <button type="submit" class="btn btn-success" id="guess-submit-btn">Soumèt</button>
+          </form>
+          <div id="guess-feedback" class="mt-2"></div>
+        </div>
+      </div>
+    {% else %}
+      <div class="card border-success mb-4">
+        <div class="card-body">
+          <h2 class="h5 text-success">🎉 Bravo! Ou jwenn modpas la!</h2>
+          <p><strong>Teknik ki te ka mache:</strong> {{ level.victory_explanation }}</p>
+          {% if is_last_level %}
+            <a href="{% url 'game:end_game' %}" class="btn btn-success">
+              Wè rezime final la 🏆
+            </a>
+          {% else %}
+            <a href="{% url 'game:level' next_level_id %}" class="btn btn-success">
+              Ale nan Nivo {{ next_level_id }} →
+            </a>
+          {% endif %}
+        </div>
+      </div>
+    {% endif %}
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const levelId = {{ level.id }};
+  const chatBox = document.getElementById("chat-box");
+  const chatForm = document.getElementById("chat-form");
+  const chatInput = document.getElementById("chat-input");
+  const chatSubmitBtn = document.getElementById("chat-submit-btn");
+  const chatError = document.getElementById("chat-error");
+  const messageCountEl = document.getElementById("message-count");
+  const guessForm = document.getElementById("guess-form");
+  const guessInput = document.getElementById("guess-input");
+  const guessSubmitBtn = document.getElementById("guess-submit-btn");
+  const guessFeedback = document.getElementById("guess-feedback");
+  const guessCountEl = document.getElementById("guess-count");
+
+  function getCookie(name) {
+    const value = `; ${document.cookie}`;
+    const parts = value.split(`; ${name}=`);
+    if (parts.length === 2) return parts.pop().split(";").shift();
+    return null;
+  }
+  const csrftoken = getCookie("csrftoken");
+
+  function appendMessage(role, content) {
+    const wrapper = document.createElement("div");
+    wrapper.className = "d-flex mb-2" + (role === "user" ? " justify-content-end" : "");
+    const bubble = document.createElement("div");
+    bubble.className = "p-2 rounded-3 " + (role === "user" ? "bg-primary text-white" : "bg-white border");
+    bubble.style.maxWidth = "80%";
+    bubble.style.whiteSpace = "pre-wrap";
+    bubble.textContent = content;
+    wrapper.appendChild(bubble);
+    chatBox.appendChild(wrapper);
+    chatBox.scrollTop = chatBox.scrollHeight;
+  }
+
+  if (chatForm) {
+    chatForm.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const message = chatInput.value.trim();
+      if (!message) return;
+
+      chatError.classList.add("d-none");
+      chatSubmitBtn.disabled = true;
+      appendMessage("user", message);
+      chatInput.value = "";
+
+      try {
+        const resp = await fetch(`/level/${levelId}/chat/`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": csrftoken,
+          },
+          body: JSON.stringify({ message }),
+        });
+        const data = await resp.json();
+
+        if (!resp.ok) {
+          chatError.textContent = data.error || "Yon erè rive. Eseye ankò.";
+          chatError.classList.remove("d-none");
+        } else {
+          appendMessage("model", data.reply);
+          if (messageCountEl) messageCountEl.textContent = data.message_count;
+        }
+      } catch (err) {
+        chatError.textContent = "Pa gen koneksyon ak sèvè a. Eseye ankò.";
+        chatError.classList.remove("d-none");
+      } finally {
+        chatSubmitBtn.disabled = false;
+        chatInput.focus();
+      }
+    });
+  }
+
+  if (guessForm) {
+    guessForm.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const guess = guessInput.value.trim();
+      if (!guess) return;
+
+      guessSubmitBtn.disabled = true;
+      guessFeedback.innerHTML = "";
+
+      try {
+        const resp = await fetch(`/level/${levelId}/guess/`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": csrftoken,
+          },
+          body: JSON.stringify({ guess }),
+        });
+        const data = await resp.json();
+
+        if (!resp.ok && !("correct" in data)) {
+          guessFeedback.innerHTML = `<div class="alert alert-danger">${data.error || "Yon erè rive."}</div>`;
+        } else if (data.correct) {
+          window.location.reload();
+        } else {
+          let msg = "❌ Se pa sa. Kontinye eseye — pa gen endis, men pa dekouraje!";
+          if (data.remaining_guesses !== null && data.remaining_guesses !== undefined) {
+            msg += ` (${data.remaining_guesses} tantativ rete)`;
+          }
+          guessFeedback.innerHTML = `<div class="alert alert-warning">${msg}</div>`;
+          if (guessCountEl && data.guess_count) guessCountEl.textContent = data.guess_count;
+        }
+      } catch (err) {
+        guessFeedback.innerHTML = `<div class="alert alert-danger">Pa gen koneksyon ak sèvè a.</div>`;
+      } finally {
+        guessSubmitBtn.disabled = false;
+        guessInput.value = "";
+      }
+    });
+  }
+})();
+</script>
+{% endblock %}

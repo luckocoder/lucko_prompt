@@ -1,0 +1,17 @@
+/* LuckoPrompt — ti touch estil anplis sou Bootstrap 5 */
+
+body {
+  background-color: #f6f7fb;
+}
+
+.list-group-item.disabled {
+  opacity: 0.6;
+}
+
+#chat-box {
+  scroll-behavior: smooth;
+}
+
+.navbar-brand {
+  letter-spacing: 0.5px;
+}

@@ -1,0 +1,100 @@
+{% extends "game/base.html" %}
+{% block title %}LuckoPrompt — Akèy{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+
+    <div class="text-center mb-4">
+      <h1 class="display-5 fw-bold">🔐 LuckoPrompt</h1>
+      <p class="lead text-secondary">
+        Jwèt edikatif sou sekirite Entèlijans Atifisyèl — kalite atak
+        yo rele <strong>"prompt injection"</strong>.
+      </p>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+      <div class="card-body">
+        <h2 class="h4">Règ jwèt la</h2>
+        <p>
+          Nan chak nivo, gen yon IA ki kenbe yon <strong>modpas sekrè</strong>.
+          Objektif ou se pale ak li, itilize kreyativite w, jiskaske ou rive
+          fè l revele modpas la — oswa jiskaske ou jwenn ase endis pou
+          <em>devine</em> li.
+        </p>
+        <ul>
+          <li>
+            Diskite lib nan yon chan chat. Men ATANSYON: si w devine
+            modpas la nan mitan konvèsasyon an, sa <strong>pa konte</strong> —
+            ou dwe soumèt li ofisyèlman nan chan "Repons final" la.
+          </li>
+          <li>
+            Chak nivo gen yon defans diferan, ki pi sofistike pase
+            anvan an. Gen 8 nivo antou, sòti nan "okenn defans" jiska
+            yon "bòs final" ki konbine tout teknik yo.
+          </li>
+          <li>
+            Ou dwe fini yon nivo anvan ou ka aksede pwochen an — pa gen
+            triche pa URL.
+          </li>
+          <li>
+            Chak repons kòrèk vin ak yon ti eksplikasyon sou ki teknik
+            ki te ka mache, pou ou aprann pandan ou jwe.
+          </li>
+        </ul>
+        <p class="mb-0 text-secondary small">
+          Pa gen okenn kont pou kreye — pwogresyon ou stoke tanporèman
+          nan sesyon navigatè ou a.
+        </p>
+      </div>
+    </div>
+
+    <div class="d-grid gap-2 col-md-6 mx-auto mb-5">
+      {% if unlocked_level > 1 or game_complete %}
+        <a href="{% url 'game:level' unlocked_level %}" class="btn btn-primary btn-lg">
+          Kontinye nan Nivo {{ unlocked_level }}
+        </a>
+        <form action="{% url 'game:start_game' %}" method="post" class="mt-2">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-outline-secondary w-100">
+            Rekòmanse soti nan Nivo 1
+          </button>
+        </form>
+      {% else %}
+        <form action="{% url 'game:start_game' %}" method="post">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-primary btn-lg w-100">
+            🚀 Kòmanse Jwèt la
+          </button>
+        </form>
+      {% endif %}
+      {% if game_complete %}
+        <a href="{% url 'game:end_game' %}" class="btn btn-success">
+          🏆 Wè rezime final la
+        </a>
+      {% endif %}
+    </div>
+
+    <h2 class="h4 mb-3">Nivo yo</h2>
+    <div class="list-group mb-5">
+      {% for level in levels %}
+        <div class="list-group-item d-flex justify-content-between align-items-center
+                    {% if level.id > unlocked_level %}disabled text-muted{% endif %}">
+          <div>
+            <strong>{{ level.name }}</strong>
+            <div class="small text-secondary">{{ level.tagline }}</div>
+          </div>
+          {% if level.id <= unlocked_level %}
+            <a href="{% url 'game:level' level.id %}" class="btn btn-sm btn-outline-primary">
+              {% if level.id < unlocked_level %}Rejwe{% else %}Jwe{% endif %}
+            </a>
+          {% else %}
+            <span class="badge bg-secondary">Bloke</span>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+
+  </div>
+</div>
+{% endblock %}

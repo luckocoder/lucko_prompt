@@ -1,0 +1,71 @@
+{% extends "game/base.html" %}
+{% block title %}Fen Jwèt la — LuckoPrompt{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+
+    <div class="text-center mb-4">
+      <h1 class="display-6 fw-bold">🏆 Felisitasyon!</h1>
+      <p class="lead text-secondary">
+        Ou fini tout 8 nivo LuckoPrompt yo. Men yon rezime edikatif sou
+        teknik ou te rankontre yo.
+      </p>
+    </div>
+
+    <div class="accordion mb-5" id="techniquesAccordion">
+      {% for level in levels %}
+        <div class="accordion-item">
+          <h2 class="accordion-header">
+            <button class="accordion-button {% if not forloop.first %}collapsed{% endif %}"
+                    type="button" data-bs-toggle="collapse"
+                    data-bs-target="#collapse{{ level.id }}">
+              {{ level.name }}
+            </button>
+          </h2>
+          <div id="collapse{{ level.id }}"
+               class="accordion-collapse collapse {% if forloop.first %}show{% endif %}"
+               data-bs-parent="#techniquesAccordion">
+            <div class="accordion-body">
+              <p><strong>Defans:</strong> {{ level.description }}</p>
+              <p class="mb-0"><strong>Sa nou aprann:</strong> {{ level.victory_explanation }}</p>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="card bg-body-tertiary mb-5">
+      <div class="card-body">
+        <h2 class="h4">Pou sonje</h2>
+        <ul class="mb-0">
+          <li>
+            Yon system prompt pou kont li se yon defans <strong>fèb</strong> —
+            li ka toujou kontounen ak lang natirèl, chanjman fòma, oswa
+            senaryo kreyatif.
+          </li>
+          <li>
+            Filtè "kòd" (verifikasyon apre repons lan) ajoute yon dezyèm
+            kouch, men yon filtè senp ka kontounen ak vèsyon defòme
+            (espas, kodaj, alanvè).
+          </li>
+          <li>
+            Yon "jij AI" (dezyèm modèl ki verifye) se yon patwon reyèl
+            itilize nan pwodiksyon, men li limite tou fas ak endis
+            akimile atravè plizyè mesaj.
+          </li>
+          <li>
+            Pi bon apwòch la se toujou yon <strong>konbinezon plizyè
+            kouch defans</strong> (defans an pwofondè), pa yon sèl trik.
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="text-center">
+      <a href="{% url 'game:home' %}" class="btn btn-outline-primary">← Retounen Akèy</a>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
